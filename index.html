@@ -3883,6 +3883,9 @@ const baseSave=saveOut;
 saveOut=async function(name,blob,type){if(dMode==='ask'&&window.showSaveFilePicker&&navigator.userActivation&&!navigator.userActivation.isActive){
     const bar=el('div',{className:'readybar'},el('span',{textContent:name+' is ready'}),el('button',{textContent:'Save to computer…',onclick:()=>{bar.remove();baseSave(name,blob,type)}}),el('button',{textContent:'Close',onclick:()=>bar.remove()}));document.body.append(bar);return}
   return baseSave(name,blob,type)};
+/* Word's File tab: "Save" only stored a copy inside the browser. Name it so, and put real Save buttons beside it. */
+$('#v-word').querySelectorAll('.rb button').forEach(x=>{if(x.textContent!=='Save')return;x.textContent='Save to Library';x.title='Keeps a copy inside this browser only';
+  x.before(el('button',{id:'fsave',textContent:'Save to computer',onclick:()=>saveStudio(false)}),el('button',{id:'fsaveas',textContent:'Save As…',onclick:()=>saveStudio(true)}))});
 })();
 </script>
 </body>
