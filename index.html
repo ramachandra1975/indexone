@@ -3271,6 +3271,7 @@ rbAdd('v-video','YouTube',[[['Preset',v=>{setRes(...YTP[v]);expQ='High';vInfo();
 #prompt{position:fixed;inset:0;background:#000;color:#fff;z-index:9600;display:flex;flex-direction:column}#prompt nav{display:flex;gap:8px;justify-content:center;padding:10px}#prompt nav button{padding:6px 14px}#prompt section{flex:1;overflow:hidden;padding:0 8vw}#prompt section div{padding-top:40vh;font:600 42px/1.6 system-ui,'Noto Sans Telugu',sans-serif;white-space:pre-wrap}
 @media(max-width:700px){#splist{width:120px}}
 .readybar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9800;background:#222;color:#fff;padding:10px 14px;border-radius:8px;display:flex;gap:10px;align-items:center;font:13px system-ui,Arial}.readybar button{padding:5px 12px;cursor:pointer}
+#saveas{position:fixed;inset:0;background:#0007;z-index:9700;display:flex;align-items:center;justify-content:center;font:14px system-ui,Arial}#saveas>div{background:#fff;color:#222;padding:18px;border-radius:8px;width:min(440px,92vw);display:flex;flex-direction:column;gap:8px}#saveas input{padding:8px;font-size:14px}#saveas p{margin:0;font-size:12px;color:#555}#saveas nav{display:flex;gap:8px;justify-content:flex-end}#saveas button{padding:7px 16px;cursor:pointer}
 </style>
 <script>
 /* lamejs 1.2.1 MP3 encoder, LGPL-3.0, https://github.com/zhuker/lamejs */
@@ -3849,9 +3850,22 @@ const handles={};
 const captureWord=()=>new Promise(res=>{const original=saveOut;saveOut=(n,b)=>{saveOut=original;res(b)};$('#wexp').click()});
 const KINDS={word:['document','.doc','application/msword',captureWord],excel:['workbook','.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',()=>{blur();return xlsx()}],
   ppt:['presentation','.pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation',pptx],speech:['speech','.txt','text/plain',()=>new Blob(['﻿'+area2.value],{type:'text/plain'})]};
+const names={};
+function browserTip(){const u=navigator.userAgent;
+  if(navigator.brave)return 'To choose Desktop or another folder: open brave://settings/downloads and turn on "Ask where to save each file before downloading".';
+  if(/Firefox|FxiOS/.test(u))return 'To choose Desktop or another folder: Firefox Settings → General → Downloads → turn on "Always ask you where to save files".';
+  if(/iPhone|iPad/.test(u))return 'The file goes to the Files app, usually in Downloads. You can move it from there.';
+  if(/Android/.test(u))return 'The file goes to Downloads. Your browser\'s Downloads settings may let it ask where to save.';
+  if(/Safari/.test(u)&&!/Chrome|Chromium|Edg|OPR/.test(u))return 'To choose Desktop or another folder: Safari Settings → General → File download location → "Ask for each download".';
+  return 'To choose Desktop or another folder: in your browser\'s Downloads settings, turn on the option to ask where to save each file.'}
+function askName(name,ext){return new Promise(res=>{const o=overlay('saveas'),input=el('input',{id:'saname',value:name});
+  const done=v=>{o.remove();if(v!==null){v=v.trim().replace(/[\\/:*?"<>|]/g,'-');if(v&&!v.toLowerCase().endsWith(ext))v+=ext}res(v)};
+  input.onkeydown=e=>{if(e.key==='Enter')done(input.value);if(e.key==='Escape')done(null)};
+  o.append(el('div',{},el('b',{textContent:'Save As'}),el('label',{textContent:'File name'}),input,el('p',{textContent:browserTip()}),el('nav',{},el('button',{textContent:'Cancel',onclick:()=>done(null)}),el('button',{id:'saok',textContent:'Save',onclick:()=>done(input.value)}))));input.focus();input.setSelectionRange(0,name.length-ext.length)})}
 async function saveStudio(asNew){const s=cs(),k=KINDS[s];if(!k)return alert('Photo, Video and Research Studio save through their own Export buttons.');const [base,ext,mime,make]=k;
   const download=(name,blob)=>{const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();toast('Downloaded: '+name)};
-  if(!window.showSaveFilePicker){let name=base+ext;if(asNew){name=prompt('Save as (file name)',name);if(!name)return;if(!name.toLowerCase().endsWith(ext))name+=ext}return download(name,await make())}
+  /* works in every browser: name the file here, then the browser saves it */
+  if(!window.showSaveFilePicker){let name=names[s]||base+ext;if(asNew){name=await askName(name,ext);if(!name)return}names[s]=name;return download(name,await make())}
   try{let h=handles[s];if(asNew||!h)h=await showSaveFilePicker({suggestedName:h?h.name:base+ext,types:[{description:ext+' file',accept:{[mime]:[ext]}}]});
     const blob=await make(),w=await h.createWritable();await w.write(blob);await w.close();handles[s]=h;toast('Saved: '+h.name)}
   catch(e){if(e.name!=='AbortError'){delete handles[s];alert('Could not save: '+e.message+'. Try Save As.')}}}
